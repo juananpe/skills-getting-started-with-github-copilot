@@ -157,11 +157,24 @@ footer {
   margin-bottom: 6px;
 }
 
-.participants-section ul {
-  margin-left: 18px;
+/* Hide bullet points for participants */
+.participants-section ul,
+.participants-list {
+  margin-left: 0;
   margin-bottom: 0;
   padding-left: 0;
-  list-style-type: disc;
+  list-style-type: none;
+}
+/* Delete icon for participants */
+.delete-icon {
+  cursor: pointer;
+  color: #d11a2a;
+  margin-left: 10px;
+  font-weight: bold;
+  transition: color 0.2s;
+}
+.delete-icon:hover {
+  color: #a00;
 }
 
 .participants-section li {
