@@ -20,11 +20,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
+        // Participants section
+        let participantsHTML = "";
+        if (details.participants.length > 0) {
+          participantsHTML = `
+            <div class="participants-section">
+              <strong>Participants:</strong>
+              <ul id="participants-${encodeURIComponent(name)}" class="participants-list">
+                ${details.participants.map(email => `<li data-email="${email}">${email}<span class="delete-icon" title="Unregister">&times;</span></li>`).join("")}
+              </ul>
+            </div>
+          `;
+        } else {
+          participantsHTML = `
+            <div class="participants-section">
+              <strong>Participants:</strong>
+              <p class="no-participants">No participants yet.</p>
+            </div>
+          `;
+        }
+
         activityCard.innerHTML = `
           <h4>${name}</h4>
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+          ${participantsHTML}
         `;
 
         activitiesList.appendChild(activityCard);
@@ -34,6 +55,27 @@ document.addEventListener("DOMContentLoaded", () => {
         option.value = name;
         option.textContent = name;
         activitySelect.appendChild(option);
+      });
+
+      // Add delete icon event listeners
+      document.querySelectorAll('.delete-icon').forEach(icon => {
+        icon.addEventListener('click', async function(e) {
+          e.stopPropagation();
+          const li = this.closest('li');
+          const email = li.getAttribute('data-email');
+          // Find activity name from parent ul id
+          const ul = li.closest('ul');
+          const activityId = ul.id.replace('participants-', '');
+          const activityName = decodeURIComponent(activityId);
+          if (confirm(`Unregister ${email} from ${activityName}?`)) {
+            const res = await fetch(`/activities/${encodeURIComponent(activityName)}/unregister?email=${encodeURIComponent(email)}`, { method: 'POST' });
+            if (res.ok) {
+              li.remove();
+            } else {
+              alert('Failed to unregister participant.');
+            }
+          }
+        });
       });
     } catch (error) {
       activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
@@ -62,6 +104,12 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
+        // Refresh activities list to show new participant
+        // Clear dropdown to avoid duplicate options
+        while (activitySelect.options.length > 1) {
+          activitySelect.remove(1);
+        }
+        fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
